@@ -9,7 +9,7 @@
 GitHubからリポジトリをクローンし、コマンドに実行権限を付与します。
 
 ```bash
-git clone [https://github.com/kumiyuzu/kf1d.git](https://github.com/kumiyuzu/kf1d.git)
+git clone https://github.com/kumiyuzu/kf1d.git
 cd kf1d
 chmod +x kf1d
 ```
