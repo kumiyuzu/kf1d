@@ -27,26 +27,38 @@ out=$(printf "  -5 \n -3.0 \n" | ./kf1d -q 0.0 -r 1.0)
 expected=$(printf -- "-5.0\n-4.0")
 [ "$out" = "$expected" ] || ng "$LINENO"
 
-### 4. 異常系: 数値以外の文字列 ###
+### 4. 正常系: 動的モデル (--model cv --dt 1.0) ###
+out=$(printf "0\n1\n2\n3\n4\n5\n" | ./kf1d --model cv --dt 1.0)
+[ "$?" = 0 ] || ng "$LINENO"
+expected=$(printf "0.0\n0.6677740863787375\n1.6688741721854305\n2.753696580007222\n3.8238108874270025\n4.87286635175979")
+[ "$out" = "$expected" ] || ng "$LINENO"
+
+### 5. 異常系: 数値以外の文字列 ###
 out=$(printf "10.5\nabc\n" | ./kf1d 2>/dev/null)
 [ "$?" = 1 ] || ng "$LINENO"
 [ "$out" = "10.5" ] || ng "$LINENO"
 
-### 5. 異常系: 空行を含む入力 ###
+### 6. 異常系: 空行を含む入力 ###
 out=$(printf "10.5\n\n9.5\n" | ./kf1d 2>/dev/null)
 [ "$?" = 1 ] || ng "$LINENO"
 
-### 6. 異常系: 空入力 (0行) ###
+### 7. 異常系: 空入力 (0行) ###
 out=$(printf "" | ./kf1d 2>/dev/null)
 [ "$?" = 1 ] || ng "$LINENO"
 [ "$out" = "" ] || ng "$LINENO"
 
-### 7. 異常系: 不正なオプション値 (-q < 0, -r <= 0) ###
+### 8. 異常系: 不正なオプション値 (-q < 0, -r <= 0, --dt <= 0, --model invalid) ###
 out=$(printf "10.0\n" | ./kf1d -q -0.1 2>/dev/null)
 [ "$?" = 1 ] || ng "$LINENO"
 
 out=$(printf "10.0\n" | ./kf1d -r 0 2>/dev/null)
 [ "$?" = 1 ] || ng "$LINENO"
+
+out=$(printf "10.0\n" | ./kf1d --dt 0 2>/dev/null)
+[ "$?" = 1 ] || ng "$LINENO"
+
+out=$(printf "10.0\n" | ./kf1d --model invalid 2>/dev/null)
+[ "$?" != 0 ] || ng "$LINENO"
 
 [ "$res" = 0 ] && echo "OK"
 exit $res

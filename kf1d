@@ -23,6 +23,18 @@ def parse_args():
         default=1.0,
         help="measurement noise variance R > 0 (default: 1.0)",
     )
+    parser.add_argument(
+        "--model",
+        choices=["static", "cv"],
+        default="static",
+        help="state model: static (constant state) or cv (constant velocity) (default: static)",
+    )
+    parser.add_argument(
+        "--dt",
+        type=float,
+        default=1.0,
+        help="time step dt > 0 for cv model (default: 1.0)",
+    )
     return parser.parse_args()
 
 
@@ -37,10 +49,23 @@ def main():
         sys.stderr.write("Error: -r must be a finite number > 0\n")
         sys.exit(1)
 
+    if math.isnan(args.dt) or math.isinf(args.dt) or args.dt <= 0.0:
+        sys.stderr.write("Error: --dt must be a finite number > 0\n")
+        sys.exit(1)
+
     q = args.q
     r = args.r
+    dt = args.dt
+    model = args.model
+
+    # static model state
     x = None
     p = r
+
+    # cv model state: [position, velocity] and 2x2 covariance P
+    v = 0.0
+    p00, p01, p10, p11 = r, 0.0, 0.0, r
+
     count = 0
 
     for line in sys.stdin:
@@ -58,11 +83,34 @@ def main():
 
         if x is None:
             x = z
-        else:
+        elif model == "static":
             p_pred = p + q
             k = p_pred / (p_pred + r)
             x = x + k * (z - x)
             p = (1.0 - k) * p_pred
+        else:
+            # Predict (F = [[1, dt], [0, 1]])
+            x_pred = x + v * dt
+            v_pred = v
+
+            p00_pred = p00 + dt * (p10 + p01) + (dt * dt) * p11 + q
+            p01_pred = p01 + dt * p11
+            p10_pred = p10 + dt * p11
+            p11_pred = p11 + q
+
+            # Update (H = [1, 0])
+            s = p00_pred + r
+            k0 = p00_pred / s
+            k1 = p10_pred / s
+
+            y = z - x_pred
+            x = x_pred + k0 * y
+            v = v_pred + k1 * y
+
+            p00 = (1.0 - k0) * p00_pred
+            p01 = (1.0 - k0) * p01_pred
+            p10 = p10_pred - k1 * p00_pred
+            p11 = p11_pred - k1 * p01_pred
 
         print(x)
         count += 1
